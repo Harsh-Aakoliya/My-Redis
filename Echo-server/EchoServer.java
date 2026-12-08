@@ -1,4 +1,3 @@
-
 import java.io.*;
 import java.net.*;
 
@@ -32,8 +31,28 @@ public class EchoServer {
 
                 System.out.println("Received: " + message);
 
-                // Echo the same message back
-                out.println(message);
+                if (!message.startsWith("*")) continue;
+
+                // read the whole command: *N followed by N x ($len, data)
+                int n = Integer.parseInt(message.substring(1));
+                String raw = message + "\r\n";
+                boolean isCommand = false;
+
+                for (int i = 0; i < n; i++) {
+                    String len = in.readLine();
+                    String data = in.readLine();
+                    System.out.println("Received: " + len);
+                    System.out.println("Received: " + data);
+                    raw += len + "\r\n" + data + "\r\n";
+                    if (i == 0 && data.equalsIgnoreCase("COMMAND")) isCommand = true;
+                }
+
+                if (isCommand) {
+                    out.print("*0\r\n");   // reply to redis-cli's startup handshake
+                } else {
+                    out.print(raw);        // echo the command back
+                }
+                out.flush();
             }
 
             client.close();
