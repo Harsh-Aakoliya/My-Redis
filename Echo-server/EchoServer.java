@@ -1,5 +1,6 @@
 import java.io.*;
 import java.net.*;
+import java.util.*;
 
 public class EchoServer {
     public static void main(String[] args) throws IOException {
@@ -35,22 +36,24 @@ public class EchoServer {
 
                 // read the whole command: *N followed by N x ($len, data)
                 int n = Integer.parseInt(message.substring(1));
-                String raw = message + "\r\n";
-                boolean isCommand = false;
+                List<String> tokens = new ArrayList<>();
 
                 for (int i = 0; i < n; i++) {
                     String len = in.readLine();
                     String data = in.readLine();
                     System.out.println("Received: " + len);
                     System.out.println("Received: " + data);
-                    raw += len + "\r\n" + data + "\r\n";
-                    if (i == 0 && data.equalsIgnoreCase("COMMAND")) isCommand = true;
+                    tokens.add(data);
                 }
 
-                if (isCommand) {
-                    out.print("*0\r\n");   // reply to redis-cli's startup handshake
+                String cmd = tokens.get(0).toUpperCase();
+
+                if (cmd.equals("PING")) {
+                    out.print("+PONG\r\n");                          // simple string
+                } else if (cmd.equals("COMMAND")) {
+                    out.print("*0\r\n");                             // redis-cli startup handshake
                 } else {
-                    out.print(raw);        // echo the command back
+                    out.print("-ERR unsupported command '" + tokens.get(0) + "'\r\n");  // error
                 }
                 out.flush();
             }
